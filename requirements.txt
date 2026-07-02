@@ -1,0 +1,8 @@
+numpy
+flask
+nltk
+gensim
+PyPDF2
+python-docx
+python-pptx
+openpyxl

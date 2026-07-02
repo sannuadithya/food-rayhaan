@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SummarizeAI — AI text summarization with Word2Vec, LSTM & NADAM.">
+    <title>SummarizeAI — AI Text Summarizer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        :root{--bg:#0a0e1a;--card:rgba(255,255,255,0.04);--border:rgba(255,255,255,0.08);--accent:#6366f1;--accent2:#8b5cf6;--cyan:#06b6d4;--green:#10b981;--text:#f1f5f9;--muted:#64748b;--sub:#94a3b8}
+        body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+        body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 20% 20%,rgba(99,102,241,.08),transparent),radial-gradient(ellipse 60% 40% at 80% 80%,rgba(139,92,246,.06),transparent);pointer-events:none}
+        .wrap{max-width:900px;margin:0 auto;padding:0 20px;position:relative;z-index:1}
+        header{padding:18px 0;border-bottom:1px solid var(--border);backdrop-filter:blur(20px);position:sticky;top:0;z-index:100;background:rgba(10,14,26,.85)}
+        .hdr{display:flex;align-items:center;justify-content:space-between}
+        .logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+        .logo-i{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2),var(--cyan));display:flex;align-items:center;justify-content:center;font-size:18px}
+        .logo-t{font-size:20px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .badge{font-size:10px;font-weight:600;color:var(--cyan);background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.2);padding:4px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:.5px}
+        .hero{text-align:center;padding:50px 0 30px}
+        .hero h1{font-size:clamp(28px,5vw,46px);font-weight:900;letter-spacing:-1px;margin-bottom:12px}
+        .hero h1 em{font-style:normal;background:linear-gradient(135deg,var(--accent),var(--accent2),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .hero p{color:var(--sub);font-size:15px;max-width:520px;margin:0 auto}
+        .pipe{display:flex;justify-content:center;gap:6px;margin:24px 0 0;flex-wrap:wrap}
+        .pipe span{font-size:12px;font-weight:600;padding:6px 14px;border-radius:8px;border:1px solid var(--border)}
+        .pipe .s1{background:rgba(99,102,241,.1);color:#a5b4fc;border-color:rgba(99,102,241,.2)}
+        .pipe .s2{background:rgba(6,182,212,.1);color:#67e8f9;border-color:rgba(6,182,212,.2)}
+        .pipe .s3{background:rgba(16,185,129,.1);color:#6ee7b7;border-color:rgba(16,185,129,.2)}
+        .pipe .arr{background:none;border:none;color:var(--muted);font-size:16px;padding:6px 2px}
+        .drop{border:2px dashed var(--border);border-radius:16px;padding:40px 24px;text-align:center;cursor:pointer;transition:all .3s;background:var(--card)}
+        .drop:hover,.drop.over{border-color:var(--accent);background:rgba(99,102,241,.04);box-shadow:0 0 30px rgba(99,102,241,.1)}
+        .drop .ic{font-size:40px;margin-bottom:12px;display:block;animation:bob 2s ease-in-out infinite}
+        @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+        .drop h3{font-size:16px;font-weight:700;margin-bottom:6px}
+        .drop p{color:var(--sub);font-size:13px}
+        .drop .br{color:var(--accent);font-weight:600;text-decoration:underline;cursor:pointer}
+        .types{display:flex;justify-content:center;gap:6px;margin-top:14px;flex-wrap:wrap}
+        .types span{font-size:10px;font-weight:600;padding:3px 8px;border-radius:5px;background:rgba(99,102,241,.1);color:#a5b4fc;border:1px solid rgba(99,102,241,.15);text-transform:uppercase}
+        .fi{display:none;align-items:center;gap:10px;padding:12px 16px;background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.2);border-radius:10px;margin-top:12px}
+        .fi.on{display:flex}
+        .fi .det{flex:1;text-align:left}.fi .nm{font-weight:600;font-size:13px}.fi .sz{font-size:11px;color:var(--sub)}
+        .fi .rm{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:4px}.fi .rm:hover{color:#ef4444}
+        .divider{display:flex;align-items:center;gap:14px;margin:20px 0;color:var(--muted);font-size:12px;font-weight:500}
+        .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
+        textarea{width:100%;min-height:120px;padding:16px;background:var(--card);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'Inter',sans-serif;font-size:14px;line-height:1.6;resize:vertical;outline:none;transition:border .3s}
+        textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+        textarea::placeholder{color:var(--muted)}
+        .ctrl{display:flex;align-items:center;gap:14px;margin-top:16px;flex-wrap:wrap}
+        .ratio{display:flex;align-items:center;gap:8px;flex:1;min-width:180px}
+        .ratio label{font-size:12px;color:var(--sub);font-weight:500;white-space:nowrap}
+        .ratio input[type=range]{flex:1;-webkit-appearance:none;height:5px;border-radius:3px;background:rgba(255,255,255,.08);outline:none}
+        .ratio input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer;box-shadow:0 0 8px rgba(99,102,241,.4)}
+        .ratio .val{font-size:12px;color:var(--accent);font-weight:700;min-width:30px;text-align:center}
+        .btn{padding:12px 32px;border:none;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2),var(--cyan));color:#fff;font-family:'Inter',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .3s;flex-shrink:0}
+        .btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 24px rgba(99,102,241,.3)}
+        .btn:disabled{opacity:.5;cursor:not-allowed}
+        .err{display:none;padding:14px 18px;border-radius:10px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);color:#fca5a5;font-size:13px;margin-top:12px;align-items:center;gap:8px}
+        .err.on{display:flex}
+        .load{display:none;flex-direction:column;align-items:center;padding:50px 20px;text-align:center}
+        .load.on{display:flex}
+        .spin{width:40px;height:40px;border-radius:50%;border:3px solid rgba(99,102,241,.15);border-top-color:var(--accent);animation:sp 1s linear infinite;margin-bottom:16px}
+        @keyframes sp{to{transform:rotate(360deg)}}
+        .load p{color:var(--sub);font-size:14px}
+        .res{display:none;margin-top:32px;padding-bottom:60px;animation:fadeUp .5s ease}
+        .res.on{display:block}
+        @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+        .res-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px}
+        .res-hdr h2{font-size:22px;font-weight:800}
+        .cbtn{display:flex;align-items:center;gap:5px;padding:7px 14px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--sub);font-family:'Inter',sans-serif;font-size:12px;font-weight:500;cursor:pointer;transition:all .3s}
+        .cbtn:hover{border-color:var(--accent);color:var(--accent)}
+        .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:22px}
+        .st{padding:16px;border-radius:10px;background:var(--card);border:1px solid var(--border);text-align:center;transition:all .3s}
+        .st:hover{border-color:rgba(99,102,241,.3);transform:translateY(-2px)}
+        .st .v{font-size:26px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+        .st .l{font-size:11px;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.4px;margin-top:3px}
+
+        /* ── Format Tabs ── */
+        .fmt-tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+        .fmt-tab{padding:9px 16px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--sub);font-family:'Inter',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .3s;display:flex;align-items:center;gap:5px}
+        .fmt-tab:hover{border-color:var(--accent);color:var(--accent);background:rgba(99,102,241,.05)}
+        .fmt-tab.active{border-color:var(--accent);color:#fff;background:rgba(99,102,241,.18);box-shadow:0 0 12px rgba(99,102,241,.15)}
+
+        /* Summary card */
+        .scard{padding:24px;border-radius:14px;background:linear-gradient(135deg,rgba(99,102,241,.08),rgba(139,92,246,.04));border:1px solid var(--border);position:relative;margin-bottom:20px}
+        .scard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(135deg,var(--accent),var(--accent2),var(--cyan));border-radius:14px 14px 0 0}
+        .scard .tag{font-size:11px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.8px;margin-bottom:14px}
+        .scard .txt{font-size:15px;line-height:1.85;word-wrap:break-word}
+
+        /* Bullet points */
+        .bullet-list{list-style:none;padding:0}
+        .bullet-list li{padding:10px 14px;margin-bottom:8px;border-radius:8px;background:rgba(255,255,255,.03);border-left:3px solid var(--accent);font-size:14px;line-height:1.7;transition:all .3s}
+        .bullet-list li:hover{background:rgba(99,102,241,.06);transform:translateX(4px)}
+        .bullet-list li::before{content:'▸';color:var(--accent);margin-right:8px;font-weight:700}
+
+        /* Table */
+        .sum-table{width:100%;border-collapse:collapse;font-size:13px}
+        .sum-table th{text-align:left;padding:10px 14px;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);border-bottom:1px solid var(--border);background:var(--card)}
+        .sum-table td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.03);color:var(--sub);line-height:1.6}
+        .sum-table tr:hover td{background:rgba(255,255,255,.02)}
+        .sum-table .sn{font-weight:700;color:var(--text);white-space:nowrap;width:30px}
+        .sum-table .sc{font-family:monospace;color:var(--cyan);white-space:nowrap;width:70px}
+
+        /* Chart bars */
+        .chart-wrap{display:grid;gap:10px}
+        .chart-bar{display:flex;align-items:center;gap:10px}
+        .chart-bar .lbl{font-size:12px;font-weight:600;color:var(--sub);min-width:90px;text-align:right;text-transform:capitalize}
+        .chart-bar .bar-bg{flex:1;height:28px;border-radius:6px;background:rgba(255,255,255,.04);overflow:hidden;position:relative}
+        .chart-bar .bar-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--cyan));transition:width .8s ease;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;min-width:30px}
+        .chart-bar .bar-val{font-size:11px;font-weight:700;color:#fff}
+
+        /* Stat grid */
+        .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+        .stat-box{padding:18px;border-radius:12px;background:var(--card);border:1px solid var(--border);text-align:center}
+        .stat-box .sv{font-size:28px;font-weight:800;margin-bottom:4px}
+        .stat-box .sv.purple{color:#a78bfa}.stat-box .sv.cyan{color:#22d3ee}.stat-box .sv.green{color:#34d399}.stat-box .sv.amber{color:#fbbf24}.stat-box .sv.pink{color:#f472b6}.stat-box .sv.blue{color:#60a5fa}
+        .stat-box .sl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+
+        /* Voice */
+        .voice-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 18px;border-radius:10px;background:var(--card);border:1px solid var(--border);margin-bottom:20px}
+        .voice-bar .vl{font-size:12px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.5px;margin-right:4px}
+        .vbtn{display:flex;align-items:center;gap:5px;padding:8px 16px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--sub);font-family:'Inter',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .3s}
+        .vbtn:hover{border-color:var(--accent);color:var(--accent);background:rgba(99,102,241,.06)}
+        .vbtn.playing{border-color:var(--green);color:var(--green);background:rgba(16,185,129,.1);animation:pulse 1.5s ease-in-out infinite}
+        @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,.3)}50%{box-shadow:0 0 0 6px rgba(16,185,129,0)}}
+        .stop-btn{border-color:rgba(239,68,68,.3);color:#f87171}.stop-btn:hover{background:rgba(239,68,68,.1);border-color:#f87171}
+        .speed-sel{padding:6px 10px;border-radius:6px;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--text);font-family:'Inter',sans-serif;font-size:12px;outline:none;cursor:pointer}
+
+        footer{text-align:center;padding:24px 0;color:var(--muted);font-size:12px;border-top:1px solid var(--border);margin-top:30px}
+        @media(max-width:600px){.hero{padding:32px 0 20px}.ctrl{flex-direction:column;align-items:stretch}.btn{width:100%;text-align:center}.stats{grid-template-columns:repeat(2,1fr)}.fmt-tabs{gap:4px}.fmt-tab{padding:7px 10px;font-size:11px}.voice-bar{flex-direction:column;align-items:stretch}}
+    </style>
+</head>
+<body>
+<header><div class="wrap hdr">
+    <a href="/" class="logo"><div class="logo-i">⚡</div><span class="logo-t">SummarizeAI</span></a>
+    <span class="badge">Word2Vec · LSTM · NADAM</span>
+</div></header>
+
+<main class="wrap">
+    <section class="hero">
+        <h1>Automatic <em>Text Summarizer</em></h1>
+        <p>Upload any document and get an intelligent summary in multiple formats.</p>
+        <div class="pipe">
+            <span class="s1">📄 Documents</span><span class="arr">→</span>
+            <span class="s1">🔧 Pre-Processing</span><span class="arr">→</span>
+            <span class="s2">⚙️ Word2Vec + LSTM</span><span class="arr">→</span>
+            <span class="s3">📊 NADAM + Ranking</span><span class="arr">→</span>
+            <span class="s3">📝 Summary</span>
+        </div>
+    </section>
+
+    <section>
+        <div class="drop" id="drop">
+            <span class="ic">📂</span>
+            <h3>Drag & Drop Your File Here</h3>
+            <p>or <span class="br" id="brBtn">browse files</span> from your computer</p>
+            <div class="types"><span>PDF</span><span>DOCX</span><span>TXT</span><span>PPTX</span><span>XLSX</span><span>CSV</span><span>RTF</span></div>
+            <input type="file" id="fIn" accept=".pdf,.docx,.doc,.txt,.pptx,.xlsx,.csv,.rtf" hidden>
+        </div>
+        <div class="fi" id="fi"><span>📎</span><div class="det"><div class="nm" id="fNm"></div><div class="sz" id="fSz"></div></div><button class="rm" id="fRm">✕</button></div>
+        <div class="divider">or paste text below</div>
+        <textarea id="tIn" placeholder="Paste your text here for summarization..."></textarea>
+        <div class="ctrl">
+            <div class="ratio"><label>Summary length:</label><input type="range" id="rat" min="10" max="70" value="30"><span class="val" id="ratV">30%</span></div>
+            <button class="btn" id="goBtn">⚡ Summarize Now</button>
+        </div>
+        <div class="err" id="err"><span>⚠️</span><span id="errT"></span></div>
+    </section>
+
+    <section class="load" id="load"><div class="spin"></div><p id="loadT">Analyzing your document...</p></section>
+
+    <section class="res" id="res">
+        <div class="res-hdr"><h2>📝 Generated Summary</h2><button class="cbtn" id="cpBtn">📋 Copy</button></div>
+        <div class="stats" id="stats"></div>
+
+        <!-- 5 Format Tabs -->
+        <div class="fmt-tabs" id="fmtTabs">
+            <button class="fmt-tab active" data-fmt="paragraph">📄 Paragraph</button>
+            <button class="fmt-tab" data-fmt="bullet">🔹 Bullet Points</button>
+            <button class="fmt-tab" data-fmt="table">📊 Tabular</button>
+            <button class="fmt-tab" data-fmt="chart">📈 Graphical</button>
+            <button class="fmt-tab" data-fmt="statistical">🧮 Statistical</button>
+        </div>
+
+        <!-- Summary Output (changes based on selected format) -->
+        <div class="scard"><div class="tag" id="fmtLabel">✨ Paragraph Summary</div><div class="txt" id="sumOut"></div></div>
+
+        <!-- Voice Controls -->
+        <div class="voice-bar">
+            <span class="vl">🔊 Read Aloud:</span>
+            <button class="vbtn" id="maleBtn" onclick="speak('male')">🧑 Male Voice</button>
+            <button class="vbtn" id="femaleBtn" onclick="speak('female')">👩 Female Voice</button>
+            <button class="vbtn stop-btn" id="stopBtn" onclick="stopSpeech()" style="display:none">⏹ Stop</button>
+            <select class="speed-sel" id="speedSel"><option value="0.75">0.75×</option><option value="1" selected>1× Speed</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select>
+        </div>
+    </section>
+</main>
+
+<footer><div class="wrap">SummarizeAI — Word2Vec · LSTM · NADAM Optimization</div></footer>
+
+<script>
+const drop=document.getElementById('drop'),fIn=document.getElementById('fIn'),fi=document.getElementById('fi'),
+      tIn=document.getElementById('tIn'),rat=document.getElementById('rat'),ratV=document.getElementById('ratV'),
+      goBtn=document.getElementById('goBtn'),err=document.getElementById('err'),errT=document.getElementById('errT'),
+      load=document.getElementById('load'),loadT=document.getElementById('loadT'),res=document.getElementById('res');
+let selFile=null, lastData=null;
+
+// ── File upload ──
+drop.onclick=()=>fIn.click();
+document.getElementById('brBtn').onclick=e=>{e.stopPropagation();fIn.click()};
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');if(e.dataTransfer.files.length)pickFile(e.dataTransfer.files[0])};
+fIn.onchange=e=>{if(e.target.files.length)pickFile(e.target.files[0])};
+function pickFile(f){selFile=f;document.getElementById('fNm').textContent=f.name;document.getElementById('fSz').textContent=fmtB(f.size);fi.classList.add('on');tIn.value='';err.classList.remove('on')}
+document.getElementById('fRm').onclick=()=>{selFile=null;fIn.value='';fi.classList.remove('on')};
+function fmtB(b){if(!b)return'0 B';const s=['B','KB','MB'];const i=Math.floor(Math.log(b)/Math.log(1024));return(b/Math.pow(1024,i)).toFixed(1)+' '+s[i]}
+rat.oninput=()=>ratV.textContent=rat.value+'%';
+function showErr(m){errT.textContent=m;err.classList.add('on')}
+
+const msgs=['Pre-Processing: Noise Removal, Tokenization, Stemming...','Processing: Training Word2Vec, LSTM encoding...','Post-Processing: NADAM Optimization, Ranking...'];
+
+// ── Summarize ──
+goBtn.onclick=async()=>{
+    err.classList.remove('on');
+    const fd=new FormData();fd.append('ratio',rat.value/100);
+    if(selFile)fd.append('file',selFile);
+    else if(tIn.value.trim())fd.append('text',tIn.value.trim());
+    else return showErr('Please upload a file or paste text.');
+    goBtn.disabled=true;load.classList.add('on');res.classList.remove('on');
+    let mi=0,iv=setInterval(()=>{mi=(mi+1)%msgs.length;loadT.textContent=msgs[mi]},1500);
+    try{
+        const r=await fetch('/summarize',{method:'POST',body:fd});
+        const d=await r.json();clearInterval(iv);
+        if(!d.success){load.classList.remove('on');showErr(d.error);goBtn.disabled=false;return}
+        setTimeout(()=>{load.classList.remove('on');lastData=d;showRes(d);goBtn.disabled=false},1500);
+    }catch(e){clearInterval(iv);load.classList.remove('on');showErr('Network error. Is the server running?');goBtn.disabled=false}
+};
+
+function showRes(d){
+    res.classList.add('on');res.scrollIntoView({behavior:'smooth'});
+    document.getElementById('stats').innerHTML=`
+        <div class="st"><div class="v">${d.original_words}</div><div class="l">Original Words</div></div>
+        <div class="st"><div class="v">${d.summary_words}</div><div class="l">Summary Words</div></div>
+        <div class="st"><div class="v">${d.compression}%</div><div class="l">Compressed</div></div>
+        <div class="st"><div class="v">${d.total_sentences}</div><div class="l">Sentences</div></div>`;
+    // Reset to paragraph tab
+    document.querySelectorAll('.fmt-tab').forEach(t=>t.classList.remove('active'));
+    document.querySelector('[data-fmt="paragraph"]').classList.add('active');
+    renderFormat('paragraph');
+    stopSpeech();
+}
+
+// ── Format Tabs ──
+document.getElementById('fmtTabs').addEventListener('click',e=>{
+    const tab=e.target.closest('.fmt-tab');
+    if(!tab||!lastData)return;
+    document.querySelectorAll('.fmt-tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    renderFormat(tab.dataset.fmt);
+});
+
+function renderFormat(fmt){
+    const d=lastData;if(!d)return;
+    const out=document.getElementById('sumOut');
+    const label=document.getElementById('fmtLabel');
+    stopSpeech();
+
+    if(fmt==='paragraph'){
+        label.textContent='📄 Paragraph Summary';
+        out.innerHTML=`<p>${d.summary}</p>`;
+    }
+    else if(fmt==='bullet'){
+        label.textContent='🔹 Bullet Point Summary';
+        const items=d.sentences||[d.summary];
+        out.innerHTML=`<ul class="bullet-list">${items.map(s=>`<li>${s}</li>`).join('')}</ul>`;
+    }
+    else if(fmt==='table'){
+        label.textContent='📊 Tabular Summary';
+        const sents=d.sentences||[d.summary];
+        const scores=d.scores||sents.map(()=>'-');
+        out.innerHTML=`<table class="sum-table"><thead><tr><th>#</th><th>Key Point</th><th>Score</th></tr></thead><tbody>${
+            sents.map((s,i)=>`<tr><td class="sn">${i+1}</td><td>${s}</td><td class="sc">${typeof scores[i]==='number'?scores[i].toFixed(3):scores[i]}</td></tr>`).join('')
+        }</tbody></table>`;
+    }
+    else if(fmt==='chart'){
+        label.textContent='📈 Graphical Summary — Top Keywords';
+        const wf=d.word_freq||[];
+        if(wf.length===0){out.innerHTML='<p style="color:var(--muted)">No keyword data available.</p>';return}
+        const max=Math.max(...wf.map(w=>w.count));
+        out.innerHTML=`<div class="chart-wrap">${wf.map(w=>{
+            const pct=Math.round(w.count/max*100);
+            return `<div class="chart-bar"><span class="lbl">${w.word}</span><div class="bar-bg"><div class="bar-fill" style="width:${pct}%"><span class="bar-val">${w.count}</span></div></div></div>`;
+        }).join('')}</div>`;
+    }
+    else if(fmt==='statistical'){
+        label.textContent='🧮 Statistical Summary';
+        const sents=d.sentences||[];
+        const scores=d.scores||[];
+        const avgScore=scores.length?scores.reduce((a,b)=>a+b,0)/scores.length:0;
+        const maxScore=scores.length?Math.max(...scores):0;
+        const minScore=scores.length?Math.min(...scores):0;
+        const uniqueWords=d.word_freq?d.word_freq.length:0;
+        out.innerHTML=`<div class="stat-grid">
+            <div class="stat-box"><div class="sv purple">${d.original_words}</div><div class="sl">Original Words</div></div>
+            <div class="stat-box"><div class="sv cyan">${d.summary_words}</div><div class="sl">Summary Words</div></div>
+            <div class="stat-box"><div class="sv green">${d.compression}%</div><div class="sl">Compression Ratio</div></div>
+            <div class="stat-box"><div class="sv amber">${d.total_sentences}</div><div class="sl">Total Sentences</div></div>
+            <div class="stat-box"><div class="sv pink">${d.selected_sentences}</div><div class="sl">Selected Sentences</div></div>
+            <div class="stat-box"><div class="sv blue">${d.avg_words_per_sent}</div><div class="sl">Avg Words/Sentence</div></div>
+            <div class="stat-box"><div class="sv cyan">${avgScore.toFixed(3)}</div><div class="sl">Avg NADAM Score</div></div>
+            <div class="stat-box"><div class="sv green">${maxScore.toFixed(3)}</div><div class="sl">Max Score</div></div>
+            <div class="stat-box"><div class="sv pink">${minScore.toFixed(3)}</div><div class="sl">Min Score</div></div>
+            <div class="stat-box"><div class="sv purple">${uniqueWords}</div><div class="sl">Top Keywords</div></div>
+        </div>`;
+    }
+}
+
+// ── Copy ──
+document.getElementById('cpBtn').onclick=()=>{
+    const t=document.getElementById('sumOut').innerText;
+    navigator.clipboard.writeText(t);
+    const b=document.getElementById('cpBtn');b.textContent='✅ Copied!';setTimeout(()=>b.innerHTML='📋 Copy',2000);
+};
+
+// ── Text-to-Speech ──
+let allVoices=[];
+function loadVoices(){allVoices=speechSynthesis.getVoices()}
+speechSynthesis.onvoiceschanged=loadVoices;loadVoices();
+
+function getVoice(g){
+    if(!allVoices.length)allVoices=speechSynthesis.getVoices();
+    const en=allVoices.filter(v=>v.lang.startsWith('en'));
+    if(g==='female'){return en.find(v=>/female|zira|samantha|victoria|karen|susan|hazel/i.test(v.name))||en[0]||allVoices[0]}
+    return en.find(v=>/male|david|james|daniel|mark|george|richard/i.test(v.name))||en[1]||en[0]||allVoices[0];
+}
+function speak(g){
+    const text=document.getElementById('sumOut').innerText;if(!text)return;
+    stopSpeech();
+    const u=new SpeechSynthesisUtterance(text);
+    const v=getVoice(g);if(v)u.voice=v;
+    u.rate=parseFloat(document.getElementById('speedSel').value);
+    u.pitch=g==='female'?1.1:0.9;
+    document.getElementById(g==='male'?'maleBtn':'femaleBtn').classList.add('playing');
+    document.getElementById('stopBtn').style.display='flex';
+    u.onend=u.onerror=()=>stopSpeech();
+    speechSynthesis.speak(u);
+}
+function stopSpeech(){
+    speechSynthesis.cancel();
+    document.getElementById('maleBtn').classList.remove('playing');
+    document.getElementById('femaleBtn').classList.remove('playing');
+    document.getElementById('stopBtn').style.display='none';
+}
+</script>
+</body>
+</html>
